@@ -139,8 +139,9 @@ and language data as an equivalent scenario test.
 
 ## C++ conventions
 
-Follow `documentation/coding_styles.txt`, which is the project’s coding
-standard even where older code is inconsistent:
+Read and follow [documentation/coding_styles.txt](../documentation/coding_styles.txt)
+during development. It is the project’s coding standard even where older code
+is inconsistent:
 
 - Use the project fixed-width types (`sint8`/`sint16`/`sint32`/`sint64`,
   `uint8`/`uint16`/`uint32`, and `image_id`) when value width or signedness
