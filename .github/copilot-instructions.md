@@ -176,6 +176,23 @@ Make selects `BACKEND` and `OSTYPE` in `config.default`; MSVC uses the
 solution's backend projects. Do not put backend-specific behavior in the
 shared simulation code.
 
+## Project memory
+
+This file is the memory for this project. The repository memory tool is not
+available here (it fails with "repository was not found"), so record durable
+rules and non-obvious facts in this section instead. Keep entries short, check
+them against the code, and do not add secrets or personal data.
+
+- Never bump version numbers (for example `SIM_SAVE_MINOR` or
+  `SIM_SERVER_MINOR` in `src/simutrans/simversion.h`).
+- `env_t::rdwr()` (`settings.xml`) is read in order and gated by the savegame
+  version, so new fields there would need a version bump. Persist new client
+  settings without appending fields to it.
+- Only the rail vehicle classes call `convoi_t::set_next_stop_index()`
+  (`src/simutrans/vehicle/rail_vehicle.cc`). The `brake_speed_soll` stop
+  braking in `convoi_t::calc_acceleration()` therefore never applies to road,
+  water, or air convoys.
+
 ## Data, scripts, and generated files
 
 Paksets and language files are runtime data, not built into the executable.
