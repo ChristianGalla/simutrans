@@ -21,11 +21,18 @@ bool dr_init_sound();
 int dr_load_sample(const char* filename);
 
 /**
- * plays a sample
- * 
- * @param key the handle for the sample to be played
- * @param volume
+ * Changes the number of effect voices. New voices are idle.
+ * Implementations clamp the count to the supported range.
  */
-void dr_play_sample(int key, int volume);
+void dr_set_voice_count(unsigned int count);
+
+/**
+ * Replaces the contents of a voice with a sample.
+ * @return false when the voice or sample is invalid
+ */
+bool dr_start_sample(unsigned int voice, int key, int volume);
+
+/// Returns whether the voice is currently playing.
+bool dr_voice_busy(unsigned int voice);
 
 #endif

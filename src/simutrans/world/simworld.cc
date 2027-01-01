@@ -3572,6 +3572,21 @@ bool karte_t::play_sound_area_clipped(koord const k, uint16 const idx, sound_typ
 }
 
 
+sound_request_result_t karte_t::play_vehicle_sound_area_clipped(koord const k, uint16 const idx) const
+{
+	if(  is_sound  &&  zeiger != NULL  &&  !is_fast_forward()  ) {
+		const uint32 dist = koord_distance(k, zeiger->get_pos());
+		if(  dist < 100  ) {
+			const uint8 volume = (uint8)((255U * env_t::sound_distance_scaling) / (env_t::sound_distance_scaling + dist*dist));
+			if(  volume > 8  ) {
+				return sound_play_vehicle(idx, volume);
+			}
+		}
+	}
+	return SOUND_REQUEST_DROPPED;
+}
+
+
 void karte_t::save(const char *filename, bool autosave, const char *version_str, bool silent )
 {
 	dbg->message("karte_t::save", "%s game to '%s', version=%s, ticks=%u", autosave ? "Auto-saving" : "Saving", filename, version_str, ticks);

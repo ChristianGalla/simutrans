@@ -15,14 +15,16 @@
 #import <stdio.h>
 
 
-static NSMutableArray* players_WAV;
+static NSMutableArray *sound_files;
+static NSMutableArray *voice_players;
 
 
 bool dr_init_sound()
 {
 	printf("Sound system Initialise\n");
 	printf("Wave File database\n");
-	players_WAV = [NSMutableArray arrayWithCapacity: 128];
+	sound_files = [[NSMutableArray alloc] initWithCapacity: 128];
+	voice_players = [[NSMutableArray alloc] init];
 	printf("Sound system Initialisation complete\n");
 	return true;
 }
@@ -37,21 +39,68 @@ int dr_load_sample(char const* const filename)
 		return -1;
 	}
 
-	// Preload the file into memory.
-	[player setVolume: 0];
-	[player play];
+	[player release];
+	@synchronized(sound_files) {
+		[sound_files addObject: url];
+	}
 
-	[players_WAV addObject: player];
-
-	int const i = [players_WAV count] - 1;
+	int const i = [sound_files count] - 1;
 	printf("Load WAV (%d): %s\n", i, filename);
 	return i;
 }
 
 
-void dr_play_sample(int const key, int const volume)
+void dr_set_voice_count(const unsigned int count)
 {
-	AVAudioPlayer* const m = [players_WAV objectAtIndex: key];
-	[m setVolume: volume / 255.f];
-	[m play];
+	@synchronized(voice_players) {
+		while ([voice_players count] > count) {
+			id const player = [voice_players lastObject];
+			if (player != [NSNull null]) {
+				[player stop];
+			}
+			[voice_players removeLastObject];
+		}
+		while ([voice_players count] < count) {
+			[voice_players addObject: [NSNull null]];
+		}
+	}
+}
+
+
+bool dr_start_sample(const unsigned int voice, const int key, const int volume)
+{
+	if (key < 0 || key >= (int)[sound_files count] || voice >= [voice_players count]) {
+		return false;
+	}
+
+	NSURL *const url = [sound_files objectAtIndex: key];
+	AVAudioPlayer *const player = [[AVAudioPlayer alloc] initWithContentsOfURL: url error: nil];
+	if (!player) {
+		return false;
+	}
+	[player setVolume: (volume < 0 ? 0 : volume > 255 ? 255 : volume) / 255.f];
+	[player prepareToPlay];
+	[player play];
+
+	@synchronized(voice_players) {
+		id const old_player = [voice_players objectAtIndex: voice];
+		if (old_player != [NSNull null]) {
+			[old_player stop];
+		}
+		[voice_players replaceObjectAtIndex: voice withObject: player];
+	}
+	[player release];
+	return true;
+}
+
+
+bool dr_voice_busy(const unsigned int voice)
+{
+	@synchronized(voice_players) {
+		if (voice >= [voice_players count]) {
+			return false;
+		}
+		id const player = [voice_players objectAtIndex: voice];
+		return player != [NSNull null]  &&  [player isPlaying];
+	}
 }

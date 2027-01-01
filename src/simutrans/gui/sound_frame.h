@@ -24,8 +24,11 @@ private:
 	scrollbar_t music_volume_scrollbar;
 	scrollbar_t *specific_volume_scrollbar[MAX_SOUND_TYPES+1];
 	gui_numberinput_t sound_range;
+	gui_numberinput_t sound_voice_limit;
 
 	button_t sound_mute_button;
+	button_t vehicle_acceleration_button;
+	button_t vehicle_braking_button;
 	button_t music_mute_button;
 	button_t next_song_button;
 	button_t previous_song_button;

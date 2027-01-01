@@ -63,6 +63,7 @@ target_sources(simutrans PRIVATE
 	src/simutrans/descriptor/reader/way_reader.cc
 	src/simutrans/descriptor/reader/xref_reader.cc
 	src/simutrans/descriptor/sound_desc.cc
+	src/simutrans/descriptor/vehicle_sound_table.cc
 	src/simutrans/descriptor/tunnel_desc.cc
 	src/simutrans/descriptor/vehicle_desc.cc
 	src/simutrans/descriptor/way_desc.cc
@@ -304,6 +305,7 @@ target_sources(simutrans PRIVATE
 	src/simutrans/simskin.cc
 	src/simutrans/simsocial.cc
 	src/simutrans/simsound.cc
+	src/simutrans/sound/sound_voices.cc
 	src/simutrans/simticker.cc
 	src/simutrans/simware.cc
 	src/simutrans/sys/simsys.cc
@@ -323,6 +325,7 @@ target_sources(simutrans PRIVATE
 	src/simutrans/utils/simthread.cc
 	src/simutrans/utils/unicode.cc
 	src/simutrans/vehicle/air_vehicle.cc
+	src/simutrans/vehicle/convoi_sound.cc
 	src/simutrans/vehicle/movingobj.cc
 	src/simutrans/vehicle/pedestrian.cc
 	src/simutrans/vehicle/rail_vehicle.cc

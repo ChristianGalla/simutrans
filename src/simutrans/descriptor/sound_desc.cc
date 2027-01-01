@@ -66,7 +66,7 @@ void sound_desc_t::init(const std::string &pak_dir, const std::string &addon_dir
 {
 	// ok, now init
 	sound_on = true;
-	sound_paths[0] = addon_dir + "sound/";
+	sound_paths[0] = addon_dir.empty() ? "" : addon_dir + "sound/";
 	sound_paths[1] = pak_dir + "sound/";
 
 	tabfile_t soundconf;
@@ -121,6 +121,9 @@ sint16 sound_desc_t::get_sound_id(const char *name)
 	// not loaded: try to load it
 	sint16 sample_id = NO_SOUND;
 	for(  int i=0;  i<NUM_SOUND_PATHS;  i++  ) {
+		if(sound_paths[i].empty()) {
+			continue;
+		}
 		sample_id = dr_load_sample((sound_paths[i] + name).c_str());
 		if(  sample_id!=NO_SOUND  ) {
 			break;
@@ -136,6 +139,17 @@ sint16 sound_desc_t::get_sound_id(const char *name)
 	name_sound.put(s->filename.c_str(), s );
 DBG_MESSAGE("sound_desc_t::get_sound_id()", "Successfully loaded sound \"%s\" with internal id %hi", s->filename.c_str(), s->id );
 	return s->id;
+}
+
+
+const char *sound_desc_t::get_sound_filename(sint16 sample_id)
+{
+	for(auto const &entry : name_sound) {
+		if(entry.value->id == sample_id) {
+			return entry.value->filename.c_str();
+		}
+	}
+	return "";
 }
 
 

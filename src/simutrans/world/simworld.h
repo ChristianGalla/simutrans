@@ -10,6 +10,7 @@
 #include "../simconst.h"
 #include "../simtypes.h"
 #include "../simunits.h"
+#include "../sound/sound_voices.h"
 
 #include "../convoihandle.h"
 #include "../halthandle.h"
@@ -1172,6 +1173,7 @@ public:
 	 * @param t is the type of sound (for selective muting etc.)
 	 */
 	bool play_sound_area_clipped(koord k, uint16 idx, sound_type_t t) const;
+	sound_request_result_t play_vehicle_sound_area_clipped(koord k, uint16 idx) const;
 
 	void mute_sound( bool state ) { is_sound = !state; }
 

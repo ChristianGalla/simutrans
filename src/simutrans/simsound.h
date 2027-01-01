@@ -8,6 +8,7 @@
 
 #include <string>
 #include "simtypes.h"
+#include "sound/sound_voices.h"
 #include "utils/plainstring.h"
 
 /// sound can be selectively muted (but volume is not touched)
@@ -37,6 +38,17 @@ int sound_get_specific_volume( sound_type_t t );
  * @param t
  */
 void sound_play(uint16 idx, uint8 volume, sound_type_t t );
+
+/// Requests a vehicle acceleration or braking effect and reports its allocation result.
+sound_request_result_t sound_play_vehicle(uint16 idx, uint8 volume);
+
+/// Sets the number of effect voices, clamped to 4..255.
+void sound_set_max_voices(int count);
+
+int sound_get_max_voices();
+
+/// Drains queued effects; call once per frame on the main thread.
+void sound_update_voices();
 
 
 /// shuffle enable/disable for midis

@@ -1,0 +1,119 @@
+Vehicle action sounds
+=====================
+
+Simutrans can play one-shot sounds when a vehicle starts and when it brakes to
+stop. The samples are optional: unchanged vehicle paks keep their existing
+behaviour.
+
+sound.tab
+---------
+
+General mappings belong in the pakset's sound/sound.tab, above the first line
+starting with "-". The existing sound[...] entries retain their current
+meaning. The new keys are:
+
+accelerate.default=<value>
+accelerate.<waytype>=<value>
+accelerate.<waytype>.<engine>=<value>
+brake.default=<value>
+brake.<waytype>=<value>
+brake.<waytype>.<engine>=<value>
+
+Waytype names are road, track, tram_track, monorail_track, maglev_track,
+narrowgauge_track, water and air. Engine names are unknown, diesel, electric,
+steam, bio, sail, fuel_cell, hydrogene and battery.
+
+A value is the name of a WAV in the sound directory. It may include a
+sub-directory, for example vehicles/diesel.wav. The value "none" explicitly
+disables that level. An empty value is invalid and is treated as omitted.
+Numeric sample slots are not accepted for action sounds.
+
+Add-on profiles
+---------------
+
+With add-ons enabled, Simutrans also reads
+<user_dir>/addons/<pak-name>/sound/sound.tab. Add-on mappings override the
+corresponding pakset mapping. Existing numbered sound[...] entries in add-on
+tables are ignored.
+
+Samples named by add-on mappings or by an add-on vehicle are searched below
+the add-on sound directory first and the pakset sound directory second.
+Use unique file names for add-on samples because the first loaded file with a
+given name wins.
+
+Vehicle DAT fields
+------------------
+
+Individual vehicles can opt in or override the profiles with two optional
+fields:
+
+obj=vehicle
+name=<internal vehicle name>
+sound=<existing file or slot>
+sound_accelerate=<value>
+sound_brake=<value>
+
+The existing sound field keeps its original meaning. Omitted action fields
+inherit profile mappings, a file name selects that sample, and "none" disables
+that action for the vehicle.
+
+Acceleration precedence
+-----------------------
+
+Acceleration sounds are selected in this order:
+
+1. sound_accelerate on the vehicle
+2. the legacy sound field on the front vehicle, for departure from a halt
+3. add-on waytype and engine
+4. pakset waytype and engine
+5. add-on waytype
+6. pakset waytype
+7. add-on default
+8. pakset default
+9. silence
+
+The legacy sound is considered only when it would have played before this
+feature. A vehicle-level sound_accelerate=none suppresses it. A profile-level
+"none" does not search the legacy sound field.
+
+Braking precedence
+------------------
+
+Braking sounds use the first five applicable profile levels and do not use the
+legacy sound field:
+
+1. sound_brake on the vehicle
+2. add-on waytype and engine
+3. pakset waytype and engine
+4. add-on waytype
+5. pakset waytype
+6. add-on default
+7. pakset default
+8. silence
+
+At every precedence level, "none" stops lookup immediately.
+
+Contributors and limits
+-----------------------
+
+Every powered vehicle can contribute an action sound. If no vehicle is
+powered, the front vehicle contributes. Duplicate samples are requested only
+once per convoy event. A stop-brake sound is triggered when an action has a
+known halt or depot approach; ordinary speed loss is not interpreted as
+braking.
+
+Acceleration requests are limited to one event every five real-time seconds
+per convoy. Braking requests are limited to one per approach. These settings
+use the traffic sound volume and remain subject to global mute, distance
+clipping and fast-forward suppression.
+
+The client sound dialog configures the number of simultaneous sound effects
+(4 through 255; default 16). SDL and SDL_mixer builds retain their 64-sample
+limit. A distinct warning is logged if that sample limit is reached.
+
+Missing files and invalid values
+--------------------------------
+
+A mapping with a missing WAV is warned and treated as omitted, allowing a
+lower-precedence mapping to be used. Empty values and malformed or unused keys
+are warned. "none" is exact and case-sensitive.

@@ -165,6 +165,9 @@ public:
 		return 0;
 	}
 
+	/// Number of unread bytes in this node.
+	size_t remaining() const { return (size_t)(end - ptr); }
+
 	void read_uint16_block(uint16 *dest, size_t n)
 	{
 		uint8* cpy_end = ptr + 2 * n;

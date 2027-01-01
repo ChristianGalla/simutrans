@@ -66,6 +66,18 @@ void vehicle_writer_t::write_obj(FILE* fp, obj_node_t& parent, tabfileobj_t& obj
 	// must be done here since it may affect the len of the header!
 	string sound_str = ltrim( obj.get("sound") );
 	sint8 sound_id = NO_SOUND;
+	string sound_accelerate = ltrim(obj.get("sound_accelerate"));
+	string sound_brake = ltrim(obj.get("sound_brake"));
+
+	if(sound_accelerate.size() > 255) {
+		dbg->fatal(obj_writer_t::last_name, "sound_accelerate is longer than 255 bytes");
+	}
+	if(sound_brake.size() > 255) {
+		dbg->fatal(obj_writer_t::last_name, "sound_brake is longer than 255 bytes");
+	}
+	if(!sound_accelerate.empty() || !sound_brake.empty()) {
+		total_len += 3 + sound_accelerate.size() + sound_brake.size();
+	}
 
 	if (!sound_str.empty()) {
 		// ok, there is some sound
@@ -334,6 +346,14 @@ void vehicle_writer_t::write_obj(FILE* fp, obj_node_t& parent, tabfileobj_t& obj
 	if (sound_str_len > 0) {
 		node.write_sint8  (fp, sound_str_len);
 		node.write_bytes(fp, sound_str_len, sound_str.c_str());
+	}
+
+	if(!sound_accelerate.empty() || !sound_brake.empty()) {
+		node.write_uint8(fp, (uint8)'S');
+		node.write_uint8(fp, (uint8)sound_accelerate.size());
+		node.write_bytes(fp, sound_accelerate.size(), sound_accelerate.c_str());
+		node.write_uint8(fp, (uint8)sound_brake.size());
+		node.write_bytes(fp, sound_brake.size(), sound_brake.c_str());
 	}
 
 	node.check_and_write_header(fp);

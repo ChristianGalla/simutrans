@@ -78,6 +78,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\descriptor\reader\way_reader.cc" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\descriptor\reader\xref_reader.cc" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\descriptor\sound_desc.cc" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\descriptor\vehicle_sound_table.cc" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\descriptor\tunnel_desc.cc" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\descriptor\vehicle_desc.cc" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\descriptor\way_desc.cc" />
@@ -319,6 +320,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\simskin.cc" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\simsocial.cc" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\simsound.cc" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\sound\sound_voices.cc" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\simticker.cc" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\simware.cc" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\sys\simsys.cc" />
@@ -338,6 +340,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\utils\simthread.cc" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\utils\unicode.cc" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\vehicle\air_vehicle.cc" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\vehicle\convoi_sound.cc" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\vehicle\movingobj.cc" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\vehicle\pedestrian.cc" />
     <ClCompile Include="$(MSBuildThisFileDirectory)src\simutrans\vehicle\rail_vehicle.cc" />
@@ -451,6 +454,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\descriptor\roadsign_desc.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\descriptor\skin_desc.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\descriptor\sound_desc.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\descriptor\vehicle_sound_table.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\descriptor\spezial_obj_tpl.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\descriptor\text_desc.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\descriptor\tree_desc.h" />
@@ -688,6 +692,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\simskin.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\simsocial.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\simsound.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\sound\sound_voices.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\simticker.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\simtypes.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\simunits.h" />
@@ -726,6 +731,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\utils\simthread.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\utils\unicode.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\vehicle\air_vehicle.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\vehicle\convoi_sound.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\vehicle\movingobj.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\vehicle\overtaker.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)src\simutrans\vehicle\pedestrian.h" />

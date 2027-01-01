@@ -6,10 +6,12 @@
 #include <string>
 #include "environment.h"
 #include "loadsave.h"
+#include "tabfile.h"
 #include "../pathes.h"
 #include "../simversion.h"
 #include "../simconst.h"
 #include "../simtypes.h"
+#include "../simdebug.h"
 #include "../sys/simsys.h"
 #include "../simmesg.h"
 
@@ -109,6 +111,9 @@ sint16 env_t::global_volume = 127;
 uint32 env_t::sound_distance_scaling;
 sint16 env_t::midi_volume = 127;
 uint16 env_t::specific_volume[MAX_SOUND_TYPES];
+bool env_t::vehicle_acceleration_sounds = true;
+bool env_t::vehicle_braking_sounds = true;
+uint8 env_t::max_sound_voices = 16;
 
 std::string env_t::soundfont_filename = "";
 std::string env_t::music_folder = "";
@@ -340,6 +345,9 @@ void env_t::init()
 	for( int i = 0; i < MAX_SOUND_TYPES; i++ ) {
 		specific_volume[ i ] = 255;
 	}
+	vehicle_acceleration_sounds = true;
+	vehicle_braking_sounds = true;
+	max_sound_voices = 16;
 
 	left_to_right_graphs = false;
 
@@ -383,6 +391,36 @@ void env_t::init()
 	// autoshow keyboard on textinput
 	hide_keyboard = true;
 #endif
+}
+
+
+void env_t::load_sound_settings()
+{
+	tabfile_t settings;
+	const std::string filename = std::string(user_dir) + "sound_settings.tab";
+	if(  settings.open(filename)  ) {
+		tabfileobj_t values;
+		settings.read(values);
+		vehicle_acceleration_sounds = values.get_int("vehicle_acceleration_sounds", 1) != 0;
+		vehicle_braking_sounds = values.get_int("vehicle_braking_sounds", 1) != 0;
+		max_sound_voices = (uint8)values.get_int_clamped("max_sound_voices", 16, 4, 255);
+		settings.close();
+	}
+}
+
+
+void env_t::save_sound_settings()
+{
+	const std::string filename = std::string(user_dir) + "sound_settings.tab";
+	if(  FILE *file = dr_fopen(filename.c_str(), "w")  ) {
+		fprintf(file, "vehicle_acceleration_sounds=%d\n", vehicle_acceleration_sounds ? 1 : 0);
+		fprintf(file, "vehicle_braking_sounds=%d\n", vehicle_braking_sounds ? 1 : 0);
+		fprintf(file, "max_sound_voices=%u\n", (unsigned int)max_sound_voices);
+		fclose(file);
+	}
+	else {
+		dbg->warning("env_t::save_sound_settings()", "Cannot write %s", filename.c_str());
+	}
 }
 
 

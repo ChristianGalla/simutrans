@@ -160,6 +160,7 @@ void convoi_t::init(player_t *player)
 
 	next_stop_index = 65535;
 	last_load_tick = 0;
+	sound_state.reset();
 
 	line_update_pending = linehandle_t();
 
@@ -963,6 +964,7 @@ sync_result convoi_t::sync_step(uint32 delta_t)
 		case DRIVING:
 			{
 				calc_acceleration(delta_t);
+				sound_state.update_braking(*this);
 
 				// now actually move the units
 				sp_soll += (akt_speed*delta_t);
@@ -1189,6 +1191,7 @@ void convoi_t::step()
 	if(  wait_lock > 0  ) {
 		return;
 	}
+	const uint8 previous_state = state;
 
 	// moved check to here, as this will apply the same update
 	// logic/constraints convois have for manual schedule manipulation
@@ -1307,7 +1310,7 @@ void convoi_t::step()
 					// can reserve new block => drive on
 					state = (steps_driven>=0) ? LEAVING_DEPOT : DRIVING;
 					if(haltestelle_t::get_halt(v->get_pos(), owner, fahr[0]->get_waytype() == water_wt).is_bound()) {
-						v->play_sound();
+						sound_state.play_legacy_departure(*this);
 					}
 				}
 				else if(  steps_driven==0  ) {
@@ -1402,6 +1405,7 @@ void convoi_t::step()
 			break;
 		default: ;
 	}
+	sound_state.update_state(*this, previous_state);
 }
 
 
@@ -1443,6 +1447,7 @@ void convoi_t::new_month()
 		sint32 restart_speed = -1;
 		if(  fahr[0]->can_enter_tile( restart_speed, 0 )  ) {
 			state = DRIVING;
+			sound_state.play_new_departure(*this);
 		}
 		if(restart_speed>=0) {
 			akt_speed = restart_speed;
@@ -2173,7 +2178,7 @@ void convoi_t::vorfahren()
 			if(  fahr[0]->can_enter_tile( restart_speed, 0 )  ) {
 				// can reserve new block => drive on
 				if(haltestelle_t::get_halt(k0, owner, fahr[0]->get_waytype() == water_wt).is_bound()) {
-					fahr[0]->play_sound();
+					sound_state.play_legacy_departure(*this);
 				}
 				state = DRIVING;
 			}

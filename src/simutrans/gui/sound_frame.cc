@@ -116,6 +116,22 @@ sound_frame_t::sound_frame_t() :
 //		sound_range.set_tooltip( "Lower values mean more local sounds" )
 		add_component(&sound_range);
 
+		new_component<gui_label_t>( "Maximum sound voices:" );
+		sound_voice_limit.set_value(env_t::max_sound_voices);
+		sound_voice_limit.set_limits(4, 255);
+		sound_voice_limit.add_listener(this);
+		add_component(&sound_voice_limit);
+
+		vehicle_acceleration_button.init(button_t::square_state, "Vehicle acceleration sounds");
+		vehicle_acceleration_button.pressed = env_t::vehicle_acceleration_sounds;
+		vehicle_acceleration_button.add_listener(this);
+		add_component(&vehicle_acceleration_button);
+
+		vehicle_braking_button.init(button_t::square_state, "Vehicle braking sounds");
+		vehicle_braking_button.pressed = env_t::vehicle_braking_sounds;
+		vehicle_braking_button.add_listener(this);
+		add_component(&vehicle_braking_button);
+
 		for( int i = 0; i < MAX_SOUND_TYPES; i++ ) {
 			new_component<gui_label_t>( specific_volume_names[i] );
 
@@ -248,6 +264,21 @@ bool sound_frame_t::action_triggered( gui_action_creator_t *comp, value_t p)
 	}
 	else if (comp == &sound_range) {
 		env_t::sound_distance_scaling = p.i;
+	}
+	else if(  comp == &sound_voice_limit  ) {
+		env_t::max_sound_voices = (uint8)p.i;
+		sound_set_max_voices(env_t::max_sound_voices);
+		env_t::save_sound_settings();
+	}
+	else if(  comp == &vehicle_acceleration_button  ) {
+		env_t::vehicle_acceleration_sounds = !vehicle_acceleration_button.pressed;
+		vehicle_acceleration_button.pressed = env_t::vehicle_acceleration_sounds;
+		env_t::save_sound_settings();
+	}
+	else if(  comp == &vehicle_braking_button  ) {
+		env_t::vehicle_braking_sounds = !vehicle_braking_button.pressed;
+		vehicle_braking_button.pressed = env_t::vehicle_braking_sounds;
+		env_t::save_sound_settings();
 	}
 	else if(  comp == &music_folder_button  ) {
 		create_win( new music_folder_frame_t(), w_info, magic_music_folder );

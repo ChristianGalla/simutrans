@@ -3,179 +3,221 @@
  * (see LICENSE.txt)
  */
 
- /* The code is mostly copied and slightly adapted straight from the microsoft documetnation.
-  * There was no clear indicating of license, so public domain is assumed.
-  */
-
 #include <windows.h>
-
-#if defined (__GNUC__)
 #include <xaudio2.h>
-#else
-#include <xaudio2.h>
-#endif
 
+#include "sound.h"
 #include "../tpl/vector_tpl.h"
 
-vector_tpl<WAVEFORMATEXTENSIBLE> wfs;
-vector_tpl<XAUDIO2_BUFFER > bufs;
+#include <algorithm>
+#include <vector>
 
-static IXAudio2* pXAudio2 = NULL;
-static IXAudio2MasteringVoice* pMasterVoice = NULL;
 
-/**
- * Sound initialisation routine
- */
-bool dr_init_sound()
-{
-    if( XAudio2Create(&pXAudio2, 0, XAUDIO2_DEFAULT_PROCESSOR) < 0) {
-        return false;
-    }
-    if( pXAudio2->CreateMasteringVoice(&pMasterVoice) < 0 ) {
-        return false;
-    }
-    return true;
-}
+static vector_tpl<WAVEFORMATEXTENSIBLE> formats;
+static vector_tpl<XAUDIO2_BUFFER> buffers;
+static std::vector<IXAudio2SourceVoice *> source_voices;
+
+static IXAudio2 *xaudio = NULL;
+static IXAudio2MasteringVoice *master_voice = NULL;
+static void destroy_voice(IXAudio2SourceVoice *&voice);
 
 #ifdef SIM_BIG_ENDIAN
 #define fourccRIFF 'RIFF'
 #define fourccDATA 'data'
 #define fourccFMT 'fmt '
 #define fourccWAVE 'WAVE'
-#define fourccXWMA 'XWMA'
-#define fourccDPDS 'dpds'
 #else
 #define fourccRIFF 'FFIR'
 #define fourccDATA 'atad'
 #define fourccFMT ' tmf'
 #define fourccWAVE 'EVAW'
-#define fourccXWMA 'AMWX'
-#define fourccDPDS 'sdpd'
 #endif
-HRESULT FindChunk(HANDLE hFile, DWORD fourcc, DWORD& dwChunkSize, DWORD& dwChunkDataPosition)
+
+
+bool dr_init_sound()
 {
-    HRESULT hr = S_OK;
-    if (INVALID_SET_FILE_POINTER == SetFilePointer(hFile, 0, NULL, FILE_BEGIN))
-        return HRESULT_FROM_WIN32(GetLastError());
-
-    DWORD dwChunkType;
-    DWORD dwChunkDataSize;
-    DWORD dwRIFFDataSize = 0;
-    DWORD dwFileType;
-    DWORD bytesRead = 0;
-    DWORD dwOffset = 0;
-
-    while (hr == S_OK)
-    {
-        DWORD dwRead;
-        if (0 == ReadFile(hFile, &dwChunkType, sizeof(DWORD), &dwRead, NULL))
-            hr = HRESULT_FROM_WIN32(GetLastError());
-
-        if (0 == ReadFile(hFile, &dwChunkDataSize, sizeof(DWORD), &dwRead, NULL))
-            hr = HRESULT_FROM_WIN32(GetLastError());
-
-        switch (dwChunkType)
-        {
-        case fourccRIFF:
-            dwRIFFDataSize = dwChunkDataSize;
-            dwChunkDataSize = 4;
-            if (0 == ReadFile(hFile, &dwFileType, sizeof(DWORD), &dwRead, NULL))
-                hr = HRESULT_FROM_WIN32(GetLastError());
-            break;
-
-        default:
-            if (INVALID_SET_FILE_POINTER == SetFilePointer(hFile, dwChunkDataSize, NULL, FILE_CURRENT))
-                return HRESULT_FROM_WIN32(GetLastError());
-        }
-
-        dwOffset += sizeof(DWORD) * 2;
-
-        if (dwChunkType == fourcc)
-        {
-            dwChunkSize = dwChunkDataSize;
-            dwChunkDataPosition = dwOffset;
-            return S_OK;
-        }
-
-        dwOffset += dwChunkDataSize;
-
-        if (bytesRead >= dwRIFFDataSize) return S_FALSE;
-
-    }
-
-    return S_OK;
-
+	if(  xaudio  ) {
+		return true;
+	}
+	if(  FAILED(XAudio2Create(&xaudio, 0, XAUDIO2_DEFAULT_PROCESSOR))  ) {
+		xaudio = NULL;
+		return false;
+	}
+	if(  FAILED(xaudio->CreateMasteringVoice(&master_voice))  ) {
+		xaudio->Release();
+		xaudio = NULL;
+		return false;
+	}
+	return true;
 }
 
-static HRESULT ReadChunkData(HANDLE hFile, void* buffer, DWORD buffersize, DWORD bufferoffset)
+
+static HRESULT find_chunk(HANDLE file, const DWORD type, DWORD &size, DWORD &position)
 {
-    HRESULT hr = S_OK;
-    if (INVALID_SET_FILE_POINTER == SetFilePointer(hFile, bufferoffset, NULL, FILE_BEGIN))
-        return HRESULT_FROM_WIN32(GetLastError());
-    DWORD dwRead;
-    if (0 == ReadFile(hFile, buffer, buffersize, &dwRead, NULL))
-        hr = HRESULT_FROM_WIN32(GetLastError());
-    return hr;
+	if(  SetFilePointer(file, 0, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER  &&  GetLastError() != NO_ERROR  ) {
+		return HRESULT_FROM_WIN32(GetLastError());
+	}
+
+	DWORD chunk_type = 0;
+	DWORD chunk_size = 0;
+	DWORD file_type = 0;
+	DWORD offset = 0;
+	DWORD riff_size = 0;
+	while(  true  ) {
+		DWORD read = 0;
+		if(  !ReadFile(file, &chunk_type, sizeof(chunk_type), &read, NULL)  ||  read != sizeof(chunk_type)  ||
+			!ReadFile(file, &chunk_size, sizeof(chunk_size), &read, NULL)  ||  read != sizeof(chunk_size)  ) {
+			return HRESULT_FROM_WIN32(GetLastError());
+		}
+
+		offset += 2 * sizeof(DWORD);
+		if(  chunk_type == fourccRIFF  ) {
+			riff_size = chunk_size;
+			chunk_size = sizeof(DWORD);
+			if(  !ReadFile(file, &file_type, sizeof(file_type), &read, NULL)  ||  read != sizeof(file_type)  ) {
+				return HRESULT_FROM_WIN32(GetLastError());
+			}
+		}
+		else if(  SetFilePointer(file, chunk_size, NULL, FILE_CURRENT) == INVALID_SET_FILE_POINTER  &&  GetLastError() != NO_ERROR  ) {
+			return HRESULT_FROM_WIN32(GetLastError());
+		}
+
+		if(  chunk_type == type  ) {
+			size = chunk_size;
+			position = offset;
+			return S_OK;
+		}
+		offset += chunk_size;
+		if(  offset >= riff_size  &&  riff_size != 0  ) {
+			return S_FALSE;
+		}
+	}
 }
 
-/*
- * loads a single sample
- *
- * @param strFileName
- * @return a handle for that sample or -1 on failure
- */
-int dr_load_sample(char const* strFileName)
+
+static HRESULT read_chunk_data(HANDLE file, void *buffer, const DWORD size, const DWORD position)
 {
-    WAVEFORMATEXTENSIBLE wfx = { 0 };
-    XAUDIO2_BUFFER buffer = { 0 };
-    // Open the file
-    HANDLE hFile = CreateFileA(strFileName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
-
-    if (INVALID_HANDLE_VALUE == hFile) {
-        return -1;
+	if(  SetFilePointer(file, position, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER  &&  GetLastError() != NO_ERROR  ) {
+		return HRESULT_FROM_WIN32(GetLastError());
 	}
-
-    if (INVALID_SET_FILE_POINTER == SetFilePointer(hFile, 0, NULL, FILE_BEGIN)) {
-        return -1;
+	DWORD read = 0;
+	if(  !ReadFile(file, buffer, size, &read, NULL)  ) {
+		return HRESULT_FROM_WIN32(GetLastError());
 	}
-
-    DWORD dwChunkSize;
-    DWORD dwChunkPosition;
-
-    //check the file type, should be fourccWAVE or 'XWMA'
-    FindChunk(hFile, fourccRIFF, dwChunkSize, dwChunkPosition);
-    DWORD filetype;
-    ReadChunkData(hFile, &filetype, sizeof(DWORD), dwChunkPosition);
-    if (filetype != fourccWAVE) {
-        return -1;
-	}
-    FindChunk(hFile, fourccFMT, dwChunkSize, dwChunkPosition);
-    ReadChunkData(hFile, &wfx, dwChunkSize, dwChunkPosition);
-    //fill out the audio data buffer with the contents of the fourccDATA chunk
-    FindChunk(hFile, fourccDATA, dwChunkSize, dwChunkPosition);
-    BYTE* pDataBuffer = new BYTE[dwChunkSize];
-    ReadChunkData(hFile, pDataBuffer, dwChunkSize, dwChunkPosition);
-    buffer.AudioBytes = dwChunkSize;  //size of the audio buffer in bytes
-    buffer.pAudioData = pDataBuffer;  //buffer containing audio data
-    buffer.Flags = XAUDIO2_END_OF_STREAM; // tell the source voice not to expect any data after this buffer
-
-    wfs.append(wfx);
-    bufs.append(buffer);
-    return wfs.get_count() - 1;
+	return read == size ? S_OK : E_FAIL;
 }
 
-/*
- * plays a sample
- * 
- * @param sample_number the key for the sample to be played
- * @param volume
- */
-void dr_play_sample(int sample_number, int volume)
+
+int dr_load_sample(const char *filename)
 {
-    IXAudio2SourceVoice* pSourceVoice;
-    if (pXAudio2->CreateSourceVoice(&pSourceVoice, (WAVEFORMATEX*)&(wfs[sample_number]))<0  ||pSourceVoice->SubmitSourceBuffer(&(bufs[sample_number])) < 0) {
-        return;
+	HANDLE file = CreateFileA(filename, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+	if(  file == INVALID_HANDLE_VALUE  ) {
+		return -1;
 	}
-    pSourceVoice->SetVolume(volume/256.0);
-    pSourceVoice->Start(0);
+	if(  !xaudio  ) {
+		CloseHandle(file);
+		return -1;
+	}
+
+	DWORD size = 0;
+	DWORD position = 0;
+	DWORD file_type = 0;
+	WAVEFORMATEXTENSIBLE format = { 0 };
+	XAUDIO2_BUFFER buffer = { 0 };
+
+	if(  FAILED(find_chunk(file, fourccRIFF, size, position))  ||
+		FAILED(read_chunk_data(file, &file_type, sizeof(file_type), position))  ||
+		file_type != fourccWAVE  ||
+		FAILED(find_chunk(file, fourccFMT, size, position))  ||
+		size < sizeof(WAVEFORMATEX)  ||
+		FAILED(read_chunk_data(file, &format, std::min<DWORD>(size, sizeof(format)), position))  ||
+		format.Format.nChannels == 0  ||
+		format.Format.nSamplesPerSec == 0  ||
+		format.Format.wBitsPerSample == 0  ) {
+		CloseHandle(file);
+		return -1;
+	}
+
+	if(  FAILED(find_chunk(file, fourccDATA, size, position))  ||  size == 0  ) {
+		CloseHandle(file);
+		return -1;
+	}
+	BYTE *data = new BYTE[size];
+	if(  FAILED(read_chunk_data(file, data, size, position))  ) {
+		delete[] data;
+		CloseHandle(file);
+		return -1;
+	}
+	CloseHandle(file);
+
+	buffer.AudioBytes = size;
+	buffer.pAudioData = data;
+	buffer.Flags = XAUDIO2_END_OF_STREAM;
+
+	IXAudio2SourceVoice *validation_voice = NULL;
+	if(  FAILED(xaudio->CreateSourceVoice(&validation_voice, (const WAVEFORMATEX *)&format))  ||
+		FAILED(validation_voice->SubmitSourceBuffer(&buffer))  ) {
+		destroy_voice(validation_voice);
+		delete[] data;
+		return -1;
+	}
+	destroy_voice(validation_voice);
+
+	formats.append(format);
+	buffers.append(buffer);
+	return formats.get_count() - 1;
+}
+
+
+static void destroy_voice(IXAudio2SourceVoice *&voice)
+{
+	if(  voice  ) {
+		voice->DestroyVoice();
+		voice = NULL;
+	}
+}
+
+
+void dr_set_voice_count(const unsigned int count)
+{
+	const unsigned int old_count = (unsigned int)source_voices.size();
+	for(  unsigned int voice = count;  voice < old_count;  voice++  ) {
+		destroy_voice(source_voices[voice]);
+	}
+	source_voices.resize(count, NULL);
+}
+
+
+bool dr_start_sample(const unsigned int voice, const int sample_number, const int volume)
+{
+	if(  !xaudio  ||  voice >= source_voices.size()  ||
+		sample_number < 0  ||  sample_number >= (int)formats.get_count()  ) {
+		return false;
+	}
+
+	IXAudio2SourceVoice *source = NULL;
+	if(  FAILED(xaudio->CreateSourceVoice(&source, (const WAVEFORMATEX *)&formats[sample_number]))  ||
+		FAILED(source->SubmitSourceBuffer(&buffers[sample_number]))  ) {
+		destroy_voice(source);
+		return false;
+	}
+	source->SetVolume((std::max(0, std::min(volume, 255))) / 256.0f);
+	if(  FAILED(source->Start())  ) {
+		source->DestroyVoice();
+		return false;
+	}
+	destroy_voice(source_voices[voice]);
+	source_voices[voice] = source;
+	return true;
+}
+
+
+bool dr_voice_busy(const unsigned int voice)
+{
+	if(  voice >= source_voices.size()  ||  source_voices[voice] == NULL  ) {
+		return false;
+	}
+	XAUDIO2_VOICE_STATE state = { 0 };
+	source_voices[voice]->GetState(&state);
+	return state.BuffersQueued != 0;
 }

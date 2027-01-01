@@ -83,6 +83,7 @@
 
 #include "descriptor/reader/obj_reader.h"
 #include "descriptor/sound_desc.h"
+#include "descriptor/vehicle_sound_table.h"
 #include "descriptor/ground_desc.h"
 
 #include "music/music.h"
@@ -643,6 +644,7 @@ int simu_main(int argc, char** argv)
 	dr_mkdir(SCREENSHOT_PATH);
 
 	setup_logging(args);
+	env_t::load_sound_settings();
 
 	// now read last setting (might be overwritten by the tab-files)
 	{
@@ -1161,9 +1163,17 @@ int simu_main(int argc, char** argv)
 #endif
 
 	// just check before loading objects
+	const std::string addon_sound_dir = env_t::default_settings.get_with_private_paks()
+		? std::string(env_t::user_dir) + "addons/" + env_t::pak_name + "/"
+		: "";
+	vehicle_sound_table_t::init(
+		env_t::pak_dir,
+		addon_sound_dir,
+		env_t::default_settings.get_with_private_paks());
 	if(  !args.has_arg("-nosound")  &&  dr_init_sound()  ) {
+		sound_set_max_voices(env_t::max_sound_voices);
 		dbg->message("simu_main()","Reading sound data ...");
-		sound_desc_t::init(env_t::pak_dir, std::string("addons") + PATH_SEPARATOR + env_t::pak_name);
+		sound_desc_t::init(env_t::pak_dir, addon_sound_dir);
 	}
 	else {
 		sound_set_mute(true);
@@ -1218,6 +1228,7 @@ int simu_main(int argc, char** argv)
 	uint32 pakload_time = dr_time();
 #endif
 	pakset_manager_t::load_pakset(env_t::default_settings.get_with_private_paks());
+	vehicle_sound_table_t::load_vehicle_sounds();
 #ifdef DEBUG
 	pakload_time = dr_time() - pakload_time;
 	DBG_DEBUG("simmain", "Loading paksets took %u ms", pakload_time);
@@ -1688,6 +1699,8 @@ int simu_main(int argc, char** argv)
 	simachievements_t::check_pakset_ach();
 
 	while(  !env_t::quit_simutrans  ) {
+		sound_update_voices();
+
 		// play next tune?
 		check_midi();
 

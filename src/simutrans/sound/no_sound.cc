@@ -24,12 +24,18 @@ int dr_load_sample(const char *)
 }
 
 
-/**
- * plays a sample
- * 
- * @param key the key for the sample to be played
- * @param volume
- */
-void dr_play_sample(int, int)
+void dr_set_voice_count(unsigned int)
 {
+}
+
+
+bool dr_start_sample(unsigned int, int, int)
+{
+	return false;
+}
+
+
+bool dr_voice_busy(unsigned int)
+{
+	return false;
 }

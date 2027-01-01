@@ -58,6 +58,9 @@ public:
 
 	static sint16 get_sound_id(const char *name);
 
+	/// Returns the filename originally associated with a sample handle.
+	static const char *get_sound_filename(sint16 sample_id);
+
 	static bool register_desc(sound_desc_t *desc);
 
 	static void init(const std::string &pak_dir, const std::string &addon_dir);

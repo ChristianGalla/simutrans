@@ -13,6 +13,7 @@
 #include "music/music.h"
 #include "descriptor/sound_desc.h"
 #include "sound/sound.h"
+#include "sound/sound_voices.h"
 #include "simsound.h"
 #include "sys/simsys.h"
 #include "simio.h"
@@ -64,6 +65,9 @@ int sound_get_specific_volume( sound_type_t t )
 void sound_set_mute(bool f)
 {
 	env_t::global_mute_sound = f;
+	if(  f  ) {
+		sound_voices_clear_queue();
+	}
 }
 
 
@@ -73,11 +77,65 @@ bool sound_get_mute()
 }
 
 
-void sound_play(uint16 const idx, uint8 const v, sound_type_t t)
+static sound_priority_t get_sound_priority(const sound_type_t type)
+{
+	switch(type) {
+		case TOOL_SOUND:
+			return SOUND_PRIORITY_INTERACTION;
+		case CASH_SOUND:
+			return SOUND_PRIORITY_CRITICAL;
+		case TRAFFIC_SOUND:
+			return SOUND_PRIORITY_TRAFFIC;
+		case CROSSING_SOUND:
+			return SOUND_PRIORITY_CROSSING;
+		case FACTORY_SOUND:
+		case AMBIENT_SOUND:
+		case MAX_SOUND_TYPES:
+		case ALL_SOUND:
+		default:
+			return SOUND_PRIORITY_AMBIENT;
+	}
+}
+
+
+static sound_request_result_t sound_request(uint16 const idx, uint8 const v, const sound_type_t type, const bool vehicle_event)
 {
 	uint32 volume = v;
-	if(  idx != (uint16)NO_SOUND  &&  !env_t::global_mute_sound  ) {
-		dr_play_sample(idx, ( (volume  * env_t::global_volume * env_t::specific_volume[t] ) >> 16) );
+	if(  idx == (uint16)NO_SOUND  ||  env_t::global_mute_sound  ) {
+		return SOUND_REQUEST_DROPPED;
+	}
+	return sound_voices_request((sint16)idx, ( (volume * env_t::global_volume * env_t::specific_volume[type]) >> 16), get_sound_priority(type), vehicle_event, dr_time());
+}
+
+
+void sound_play(uint16 const idx, uint8 const v, const sound_type_t type)
+{
+	sound_request(idx, v, type, false);
+}
+
+
+sound_request_result_t sound_play_vehicle(uint16 const idx, uint8 const volume)
+{
+	return sound_request(idx, volume, TRAFFIC_SOUND, true);
+}
+
+
+void sound_set_max_voices(const int count)
+{
+	sound_voices_set_count((unsigned int)std::max(0, count));
+}
+
+
+int sound_get_max_voices()
+{
+	return (int)sound_voices_get_count();
+}
+
+
+void sound_update_voices()
+{
+	if(  !env_t::global_mute_sound  ) {
+		sound_voices_update(dr_time());
 	}
 }
 

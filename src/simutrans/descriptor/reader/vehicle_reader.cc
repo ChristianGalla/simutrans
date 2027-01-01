@@ -15,6 +15,8 @@
 #include "../obj_node_info.h"
 #include "../../network/pakset_info.h"
 
+#include <string>
+
 
 void vehicle_reader_t::register_obj(obj_desc_t *&data)
 {
@@ -370,6 +372,40 @@ PAKSET_INFO("vehicle_reader_t::register_obj()","sound %s to %i",wavname,desc->so
 		sint16 old_id = desc->sound;
 		desc->sound = (sint8)sound_desc_t::get_compatible_sound_id((sint8)old_id);
 PAKSET_INFO("vehicle_reader_t::register_obj()","old sound %i to %i",old_id,desc->sound);
+	}
+
+	if(version == 13 && p.remaining() > 0) {
+		const size_t extension_size = p.remaining();
+		std::string sound_accelerate;
+		std::string sound_brake;
+		bool valid = p.remaining() >= 1 && decode_uint8(p) == 'S';
+
+		for(uint8 i = 0; valid && i < 2; i++) {
+			if(p.remaining() < 1) {
+				valid = false;
+				break;
+			}
+			const uint8 len = decode_uint8(p);
+			if(p.remaining() < len) {
+				valid = false;
+				break;
+			}
+			const char *name = p.read_bytes(len);
+			std::string &sound_name = i == 0 ? sound_accelerate : sound_brake;
+			sound_name.assign(name, len);
+		}
+		if(p.remaining() != 0) {
+			valid = false;
+		}
+
+		if(valid) {
+			desc->sound_accelerate = sound_accelerate;
+			desc->sound_brake = sound_brake;
+		}
+		else {
+			dbg->warning("vehicle_reader_t::read_node()",
+				"Invalid vehicle sound extension (%zu remaining bytes), ignoring block", extension_size);
+		}
 	}
 
 	return desc;

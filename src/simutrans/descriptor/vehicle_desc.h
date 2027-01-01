@@ -17,6 +17,8 @@
 #include "../simtypes.h"
 #include "../simunits.h"
 
+#include <string>
+
 
 class checksum_t;
 
@@ -72,6 +74,8 @@ private:
 
 	uint8  len = CARUNITS_PER_TILE/2;  // length (=8 is half a tile, the old default)
 	sint8  sound = -1;
+	std::string sound_accelerate;
+	std::string sound_brake;
 
 	uint8  leader_count  = 0; // all defined leading vehicles
 	uint8  trailer_count = 0; // all defined trailer
@@ -244,6 +248,8 @@ public:
 	sint64 get_running_cost() const { return running_cost; }
 	sint64 get_fixed_cost() const { return get_maintenance(); }
 	sint8 get_sound() const { return sound; }
+	const char *get_sound_accelerate() const { return sound_accelerate.c_str(); }
+	const char *get_sound_brake() const { return sound_brake.c_str(); }
 
 	/**
 	* 64 = 1.00

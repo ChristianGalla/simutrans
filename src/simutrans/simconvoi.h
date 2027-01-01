@@ -13,6 +13,7 @@
 #include "linehandle.h"
 
 #include "dataobj/route.h"
+#include "vehicle/convoi_sound.h"
 #include "vehicle/overtaker.h"
 #include "tpl/array_tpl.h"
 #include "tpl/minivec_tpl.h"
@@ -36,6 +37,8 @@ class cbuffer_t;
  */
 class convoi_t : public overtaker_t
 {
+	friend class convoi_sound_t;
+
 public:
 	enum {
 		CONVOI_CAPACITY = 0,       // the amount of ware that could be transported, theoretically
@@ -187,6 +190,7 @@ private:
 	 * the path of the first vehicle
 	 */
 	route_t route;
+	convoi_sound_t sound_state;
 
 	// 128 bytes
 

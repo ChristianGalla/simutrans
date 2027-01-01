@@ -509,9 +509,18 @@ public:
 	static bool mute_midi, shuffle_midi;
 	static bool global_mute_sound;
 	static uint16 specific_volume[MAX_SOUND_TYPES];
+	static bool vehicle_acceleration_sounds;
+	static bool vehicle_braking_sounds;
+	static uint8 max_sound_voices;
 
 	/// how dast are distant sounds fading (1: very fast 25: very little)
 	static uint32 sound_distance_scaling;
+
+	/// Reads client-local sound preferences without touching savegame settings.
+	static void load_sound_settings();
+
+	/// Persists the client-local sound preferences to the user directory.
+	static void save_sound_settings();
 
 	// FluidSynth MIDI parameters
 	static std::string soundfont_filename;

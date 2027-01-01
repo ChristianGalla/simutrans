@@ -25,6 +25,8 @@ static Mix_Chunk *samples[64];
  */
 static int samplenumber = 0;
 
+static unsigned int voice_count = 0;
+
 
 /**
  * Sound initialisation routine
@@ -53,9 +55,6 @@ bool dr_init_sound()
 			if (format == AUDIO_S16SYS) {
 				// finished initializing
 				sound_ok = 1;
-
-				// allocate 16 mixing channels
-				Mix_AllocateChannels(16);
 
 				// start playing sounds
 				Mix_ResumeMusic();
@@ -108,22 +107,44 @@ int dr_load_sample(const char *filename)
 
 		return samplenumber++;
 	}
+	if(  use_sound > 0  &&  samplenumber >= 64  ) {
+		dbg->warning("dr_load_sample()", "Could not load '%s': sample limit reached", filename);
+	}
 	return -1;
 }
 
 
-/**
- * plays a sample
- *
- * @param sample_nummer the key for the sample to be played
- * @param volume
-  */
-void dr_play_sample(int sample_number, int volume)
+void dr_set_voice_count(const unsigned int count)
 {
-	// sound enabled and a valid sample
-	if(use_sound>0 && sample_number != -1) {
-		// sdl_mixer finds free channel, we then play at correct volume
-		int play_channel = Mix_PlayChannel(-1, samples[sample_number], 0);
-		Mix_Volume(play_channel,(volume*MIX_MAX_VOLUME)/256);
+	if(  use_sound <= 0  ) {
+		return;
 	}
+	SDL_LockAudio();
+	voice_count = (unsigned int)Mix_AllocateChannels((int)count);
+	SDL_UnlockAudio();
+}
+
+
+bool dr_start_sample(const unsigned int voice, const int sample_number, const int volume)
+{
+	if(  use_sound <= 0  ||  voice >= voice_count  ||  sample_number < 0  ||  sample_number >= samplenumber  ) {
+		return false;
+	}
+	SDL_LockAudio();
+	Mix_Volume((int)voice, (volume * MIX_MAX_VOLUME) / 256);
+	const int played = Mix_PlayChannel((int)voice, samples[sample_number], 0);
+	SDL_UnlockAudio();
+	return played >= 0;
+}
+
+
+bool dr_voice_busy(const unsigned int voice)
+{
+	if(  use_sound <= 0  ||  voice >= voice_count  ) {
+		return false;
+	}
+	SDL_LockAudio();
+	const bool busy = Mix_Playing((int)voice) != 0;
+	SDL_UnlockAudio();
+	return busy;
 }

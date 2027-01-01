@@ -17,6 +17,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <vector>
 
 
 /// flag if sound module should be used
@@ -25,11 +26,8 @@
 ///  1: successfully initialized
 static int use_sound = 0;
 
-/// defines the number of channels available
-#define NUM_AUDIO_CHANNELS 4
-
 /// Used to indicate that a channel is empty
-#define NO_SAMPLE (0xFF)
+#define NO_SAMPLE (-1)
 
 
 /// this structure contains the data for one sample
@@ -55,13 +53,15 @@ static int samplenumber = 0;
 struct channel
 {
 	Uint32 sample_pos; ///< the current position inside this sample
-	Uint8 sample;      ///< which sample is played, or NO_SAMPLE if there is none
+	int sample;        ///< which sample is played, or NO_SAMPLE if there is none
 	Uint8 volume;      ///< the volume this channel should be played
+
+	channel() : sample_pos(0), sample(NO_SAMPLE), volume(0) {}
 };
 
 
 /// this array contains all the information of the currently played samples
-static channel channels[NUM_AUDIO_CHANNELS];
+static std::vector<channel> channels;
 
 
 /// the format of the output audio channel in use
@@ -76,7 +76,7 @@ void sdl_sound_callback(void *, Uint8 * stream, int len)
 	memset(stream, 0, len); // SDL2 requires the output stream to be fully written on every callback.
 
 	// add all the sample that need to be played
-	for(  int c = 0;  c < NUM_AUDIO_CHANNELS;  c++  ) {
+	for(  size_t c = 0;  c < channels.size();  c++  ) {
 		if (channels[c].sample == NO_SAMPLE) {
 			// only do something if the channel is used
 			continue;
@@ -135,10 +135,6 @@ bool dr_init_sound()
 	}
 
 	// finished initializing
-	for (int i = 0; i < NUM_AUDIO_CHANNELS; i++) {
-		channels[i].sample = NO_SAMPLE;
-	}
-
 	// start playing sounds
 	SDL_PauseAudioDevice(audio_device, 0);
 
@@ -150,6 +146,9 @@ bool dr_init_sound()
 int dr_load_sample(const char *filename)
 {
 	if(use_sound<=0  ||  samplenumber>=64) {
+		if(  use_sound > 0  &&  samplenumber >= 64  ) {
+			dbg->warning("dr_load_sample", "Could not load '%s': sample limit reached", filename);
+		}
 		return -1;
 	}
 
@@ -197,25 +196,40 @@ int dr_load_sample(const char *filename)
 }
 
 
-/*
- * plays a sample
- *
- * @param sample_number the key for the sample to be played
- * @param volume
-  */
-void dr_play_sample(int sample_number, int volume)
+void dr_set_voice_count(const unsigned int count)
 {
-	if (use_sound <= 0 || sample_number == -1) {
+	if(  use_sound <= 0  ||  !audio_device  ) {
 		return;
 	}
 
-	// find an empty channel, and play
-	for (int c = 0; c < NUM_AUDIO_CHANNELS; c++) {
-		if (channels[c].sample == NO_SAMPLE) {
-			channels[c].sample = sample_number;
-			channels[c].sample_pos = 0;
-			channels[c].volume = volume * SDL_MIX_MAXVOLUME >> 8;
-			break;
-		}
+	SDL_LockAudioDevice(audio_device);
+	channels.resize(count);
+	SDL_UnlockAudioDevice(audio_device);
+}
+
+
+bool dr_start_sample(const unsigned int voice, const int sample_number, const int volume)
+{
+	if(  use_sound <= 0  ||  voice >= channels.size()  ||  sample_number < 0  ||  sample_number >= samplenumber  ) {
+		return false;
 	}
+
+	SDL_LockAudioDevice(audio_device);
+	channels[voice].sample = sample_number;
+	channels[voice].sample_pos = 0;
+	channels[voice].volume = (Uint8)(volume * SDL_MIX_MAXVOLUME >> 8);
+	SDL_UnlockAudioDevice(audio_device);
+	return true;
+}
+
+
+bool dr_voice_busy(const unsigned int voice)
+{
+	if(  use_sound <= 0  ||  voice >= channels.size()  ) {
+		return false;
+	}
+	SDL_LockAudioDevice(audio_device);
+	const bool busy = channels[voice].sample != NO_SAMPLE;
+	SDL_UnlockAudioDevice(audio_device);
+	return busy;
 }
