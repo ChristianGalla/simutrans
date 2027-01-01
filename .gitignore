@@ -5,6 +5,8 @@
 /Debug
 /Release
 build
+/build-*/
+/cmake-build-*/
 /vcpkg*
 /config.*
 /makeobj/makeobj
@@ -33,6 +35,17 @@ build
 revision.h
 .idea
 *.d
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.dylib
+*.pdb
+*.ilk
+*.idb
+*.exp
 *.res
 /autom4te.cache
 *.exe
